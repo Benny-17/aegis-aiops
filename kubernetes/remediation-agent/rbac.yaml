@@ -1,0 +1,59 @@
+# ============================================
+# RBAC - Permissions for Remediation Agent
+# The agent needs permission to:
+# - Read pods and deployments (to monitor)
+# - Delete pods (to restart them)
+# - Update deployments (to scale/fix them)
+# ============================================
+
+# ServiceAccount - The agent's identity
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: aegis-agent
+  namespace: aegis-system
+---
+# ClusterRole - What the agent is allowed to do
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: aegis-agent-role
+rules:
+  # Read pods and their status
+  - apiGroups: [""]
+    resources: ["pods", "pods/status", "pods/log"]
+    verbs: ["get", "list", "watch", "delete"]
+
+  # Read and update deployments
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+
+  # Read services
+  - apiGroups: [""]
+    resources: ["services", "endpoints", "namespaces"]
+    verbs: ["get", "list", "watch"]
+
+  # Read K8sGPT results (custom resources)
+  - apiGroups: ["core.k8sgpt.ai"]
+    resources: ["results", "k8sgpts"]
+    verbs: ["get", "list", "watch"]
+
+  # Read events (helpful for debugging)
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+---
+# ClusterRoleBinding - Attach role to agent's service account
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: aegis-agent-binding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: aegis-agent-role
+subjects:
+  - kind: ServiceAccount
+    name: aegis-agent
+    namespace: aegis-system

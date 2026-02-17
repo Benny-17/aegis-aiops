@@ -1,0 +1,100 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aegis-agent
+  namespace: aegis-system
+  labels:
+    app: aegis-agent
+spec:
+  replicas: 1  # Only 1 agent needed!
+  selector:
+    matchLabels:
+      app: aegis-agent
+  template:
+    metadata:
+      labels:
+        app: aegis-agent
+    spec:
+      # Use the ServiceAccount we created above
+      serviceAccountName: aegis-agent
+
+      containers:
+      - name: aegis-agent
+        image: yourusername/aegis-agent:v1.0
+        imagePullPolicy: Always
+
+        env:
+        - name: PYTHONUNBUFFERED
+          value: "1"
+
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "300m"
+
+        # Mount config file
+        volumeMounts:
+        - name: config-volume
+          mountPath: /app/config.yaml
+          subPath: config.yaml
+
+      volumes:
+      - name: config-volume
+        configMap:
+          name: aegis-agent-config
+---
+# Store config.yaml as a ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aegis-agent-config
+  namespace: aegis-system
+data:
+  config.yaml: |
+    monitoring:
+      interval_seconds: 30
+      namespace: "default"
+      agent_namespace: "aegis-system"
+
+    remediation:
+      enabled: true
+      max_attempts_per_pod: 3
+      cooldown_seconds: 60
+      strategies:
+        - name: "fix_crashloop"
+          condition: "CrashLoopBackOff"
+          description: "Pod is stuck in crash loop"
+          actions:
+            - type: "restart_pod"
+            - type: "notify_slack"
+
+        - name: "fix_oom"
+          condition: "OOMKilled"
+          description: "Pod killed due to memory limits"
+          actions:
+            - type: "increase_memory"
+              new_limit: "512Mi"
+              new_request: "256Mi"
+            - type: "notify_slack"
+
+        - name: "fix_imagepull"
+          condition: "ImagePullBackOff"
+          description: "Cannot pull Docker image"
+          actions:
+            - type: "rollback_deployment"
+            - type: "notify_slack"
+
+        - name: "fix_pending"
+          condition: "Pending"
+          description: "Pod stuck in pending state"
+          actions:
+            - type: "scale_deployment"
+              replicas: 2
+            - type: "notify_slack"
+
+    notifications:
+      slack_webhook: ""
+      enabled: false

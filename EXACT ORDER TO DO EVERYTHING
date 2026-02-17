@@ -1,0 +1,61 @@
+# Day 1
+cd terraform/eks && terraform apply    # Create EKS
+
+# Day 2
+helm install prometheus ...            # Install monitoring
+helm install loki ...                  # Install logging
+
+# Day 3
+docker build + push faulty-app        # Build app
+kubectl apply -f kubernetes/faulty-app # Deploy app
+
+# Day 4
+helm install k8sgpt ...               # Install AI monitoring
+
+# Day 5-6
+docker build + push aegis-agent       # Build agent
+kubectl apply -f kubernetes/remediation-agent  # Deploy agent
+
+# Day 7-8
+./scripts/test-chaos.sh               # Test everything!
+
+
+
+## 🎯 **FINAL FOLDER STRUCTURE (Everything Together)**
+```
+aegis-aiops/
+├── terraform/eks/
+│   ├── provider.tf
+│   ├── vpc.tf
+│   ├── security_groups.tf
+│   ├── iam.tf
+│   ├── eks_cluster.tf
+│   ├── variables.tf
+│   └── outputs.tf
+├── helm/
+│   ├── values-prometheus.yaml
+│   └── values-loki.yaml
+├── sample-app/
+│   ├── app.py
+│   ├── Dockerfile
+│   └── requirements.txt
+├── remediation-agent/
+│   ├── agent.py
+│   ├── k8s_client.py
+│   ├── remediation_strategies.py
+│   ├── config.yaml
+│   ├── Dockerfile
+│   └── requirements.txt
+├── kubernetes/
+│   ├── faulty-app/
+│   │   └── deployment.yaml
+│   ├── k8sgpt/
+│   │   └── k8sgpt-config.yaml
+│   └── remediation-agent/
+│       ├── rbac.yaml
+│       └── deployment.yaml
+├── scripts/
+│   └── test-chaos.sh
+├── .github/workflows/
+│   └── deploy.yaml
+└── README.md

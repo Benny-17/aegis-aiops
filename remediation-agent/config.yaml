@@ -1,0 +1,64 @@
+# ============================================
+# Aegis-AIOps Remediation Configuration
+# ============================================
+
+monitoring:
+  # How often agent checks the cluster (seconds)
+  interval_seconds: 30
+  namespace: "default"        # Namespace to watch
+  agent_namespace: "aegis-system"
+
+remediation:
+  enabled: true
+  # Max times to attempt fixing same pod
+  max_attempts_per_pod: 3
+  # Wait between fix attempts (seconds)
+  cooldown_seconds: 60
+
+  strategies:
+    # ----------------------------------------
+    # Strategy 1: Pod CrashLoopBackOff
+    # ----------------------------------------
+    - name: "fix_crashloop"
+      condition: "CrashLoopBackOff"
+      description: "Pod is stuck in crash loop"
+      actions:
+        - type: "restart_pod"
+        - type: "notify_slack"
+
+    # ----------------------------------------
+    # Strategy 2: OOMKilled (out of memory)
+    # ----------------------------------------
+    - name: "fix_oom"
+      condition: "OOMKilled"
+      description: "Pod killed due to memory limits"
+      actions:
+        - type: "increase_memory"
+          new_limit: "512Mi"
+          new_request: "256Mi"
+        - type: "notify_slack"
+
+    # ----------------------------------------
+    # Strategy 3: Image Pull Error
+    # ----------------------------------------
+    - name: "fix_imagepull"
+      condition: "ImagePullBackOff"
+      description: "Cannot pull Docker image"
+      actions:
+        - type: "rollback_deployment"
+        - type: "notify_slack"
+
+    # ----------------------------------------
+    # Strategy 4: Pod Pending too long
+    # ----------------------------------------
+    - name: "fix_pending"
+      condition: "Pending"
+      description: "Pod stuck in pending state"
+      actions:
+        - type: "scale_deployment"
+          replicas: 2
+        - type: "notify_slack"
+
+notifications:
+  slack_webhook: ""   # Add your Slack webhook URL
+  enabled: false      # Set true if you add webhook

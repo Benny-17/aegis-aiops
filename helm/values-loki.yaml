@@ -1,0 +1,27 @@
+# ============================================
+# Loki Configuration (Log Aggregation)
+# ============================================
+
+loki:
+  enabled: true
+  persistence:
+    enabled: true
+    size: 10Gi
+  
+  config:
+    limits_config:
+      retention_period: 168h  # 7 days
+
+# Promtail (Log Collector)
+promtail:
+  enabled: true
+  config:
+    clients:
+      - url: http://{{ .Release.Name }}-loki:3100/loki/api/v1/push
+
+# Grafana integration (if you already have Grafana from previous install)
+grafana:
+  enabled: false  # We already installed Grafana
+  sidecar:
+    datasources:
+      enabled: true
