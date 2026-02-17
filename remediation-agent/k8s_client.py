@@ -21,11 +21,11 @@ class K8sClient:
         try:
             # Running inside Kubernetes cluster
             config.load_incluster_config()
-            logger.info("✅ Loaded in-cluster Kubernetes config")
+            logger.info("Loaded in-cluster Kubernetes config")
         except config.ConfigException:
             # Running locally
             config.load_kube_config()
-            logger.info("✅ Loaded local kubeconfig")
+            logger.info("Loaded local kubeconfig")
 
         # API clients for different resource types
         self.core_v1    = client.CoreV1Api()      # Pods, Services, Namespaces
